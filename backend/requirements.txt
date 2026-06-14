@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+python-multipart
+numpy
+opencv-python-headless
+python-pptx
+rapidocr-onnxruntime
+vtracer
+pillow
+
+# Optional: full PaddleOCR (heavy, see README)
+# paddlepaddle
+# paddleocr

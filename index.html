@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPT Image 2 - 生图测试</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f5f5;
+  --card-bg: #fff;
+  --border: #e0e0e0;
+  --text: #333;
+  --text-secondary: #888;
+  --accent: #10a37f;
+  --accent-hover: #0e8c6b;
+  --danger: #e74c3c;
+  --danger-hover: #c0392b;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* Header */
+header {
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.api-key-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 280px;
+}
+
+.api-key-group input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-family: monospace;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.api-key-group input:focus { border-color: var(--accent); }
+
+.api-key-group button {
+  padding: 6px 14px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.api-key-group button:hover { background: var(--accent-hover); }
+
+.key-status {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.key-status.ok { color: var(--accent); }
+.key-status.missing { color: var(--danger); }
+
+header .add-btn {
+  padding: 6px 16px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+header .add-btn:hover { background: #555; }
+
+/* Main */
+main {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; padding: 12px; }
+  header { padding: 12px; }
+}
+
+/* Panel */
+.panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #fafafa;
+}
+
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.panel-header .remove-btn {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  line-height: 1;
+}
+.panel-header .remove-btn:hover { background: #fee; color: var(--danger); }
+
+.panel-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-body textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.panel-body textarea:focus { border-color: var(--accent); }
+
+.settings-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.settings-row label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-row select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+.generate-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.2s;
+}
+.generate-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.generate-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Spinner */
+.spinner {
+  display: none;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+.generate-btn.loading .spinner { display: inline-block; }
+.generate-btn.loading .btn-text { display: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Results */
+.results-area {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.result-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #fafafa;
+  transition: box-shadow 0.2s;
+}
+.result-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+.result-card img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  aspect-ratio: auto;
+}
+
+.result-card .img-actions {
+  display: flex;
+  padding: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.result-card .img-actions button {
+  flex: 1;
+  min-width: 60px;
+  padding: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.result-card .img-actions button:hover { background: #f0f0f0; }
+
+/* Error */
+.error-msg {
+  padding: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  color: var(--danger);
+  font-size: 13px;
+  display: none;
+}
+.error-msg.show { display: block; }
+
+.empty-hint {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding: 24px 0;
+}
+
+/* Save/Download buttons */
+.result-card .img-actions button.save-btn { color: var(--accent); }
+.result-card .img-actions button.save-btn:hover { background: #e8f5f0; }
+.result-card .img-actions button.dl-btn:hover { background: #f0f0f0; }
+.result-card .img-actions button.pptx-btn { color: #8b5cf6; font-weight: 500; }
+.result-card .img-actions button.pptx-btn:hover { background: #f5f3ff; }
+.result-card .img-actions button.pptx-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* History button */
+.history-btn {
+  padding: 6px 16px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.history-btn:hover { background: #f5f5f5; border-color: #ccc; }
+
+/* History Drawer */
+.drawer-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 200;
+  display: none;
+}
+.drawer-overlay.open { display: block; }
+
+.drawer {
+  position: fixed; top: 0; right: 0;
+  width: 400px; max-width: 90vw; height: 100vh;
+  background: var(--card-bg);
+  border-left: 1px solid var(--border);
+  box-shadow: -4px 0 20px rgba(0,0,0,0.1);
+  z-index: 201;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  display: flex; flex-direction: column;
+}
+.drawer.open { transform: translateX(0); }
+
+.drawer-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.drawer-head h2 { font-size: 16px; font-weight: 600; }
+.drawer-head .close-btn {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; background: transparent;
+  font-size: 20px; color: var(--text-secondary);
+  cursor: pointer; border-radius: 4px;
+  transition: all 0.15s;
+}
+.drawer-head .close-btn:hover { background: #fee; color: var(--danger); }
+
+.drawer-body {
+  flex: 1; overflow-y: auto; padding: 16px;
+}
+
+.drawer-empty {
+  text-align: center; color: var(--text-secondary);
+  font-size: 14px; padding: 48px 0;
+}
+
+.hist-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 14px;
+  transition: box-shadow 0.2s;
+}
+.hist-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.hist-card img { width: 100%; display: block; cursor: pointer; }
+.hist-card-info { padding: 10px 12px; }
+.hist-card-prompt {
+  font-size: 13px; line-height: 1.5; color: var(--text);
+  word-break: break-word;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; margin-bottom: 6px;
+}
+.hist-card-meta {
+  font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;
+}
+.hist-card-actions { display: flex; gap: 6px; }
+.hist-card-actions button {
+  flex: 1; padding: 5px 0;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: #fff; font-size: 12px; cursor: pointer;
+  transition: all 0.15s;
+}
+.hist-card-actions button:hover { background: #f0f0f0; }
+.hist-card-actions button.del-btn { color: var(--danger); }
+.hist-card-actions button.del-btn:hover { background: #fef2f2; }
+
+/* Prompt expand */
+.prompt-wrap { position: relative; }
+.prompt-wrap .expand-btn {
+  position: absolute; top: 6px; right: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: rgba(255,255,255,0.92);
+  font-size: 11px; color: var(--text-secondary);
+  cursor: pointer; opacity: 0; transition: all 0.15s; z-index: 1;
+}
+.prompt-wrap:hover .expand-btn { opacity: 1; }
+.prompt-wrap .expand-btn:hover { background: #f0f0f0; color: var(--text); }
+
+/* Expand Modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 300;
+  display: none; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  width: 92vw; max-width: 1200px; height: 85vh;
+  background: var(--card-bg); border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-head .close-btn {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; background: transparent;
+  font-size: 20px; color: var(--text-secondary);
+  cursor: pointer; border-radius: 4px; transition: all 0.15s;
+}
+.modal-head .close-btn:hover { background: #fee; color: var(--danger); }
+
+.modal-body { flex: 1; display: flex; overflow: hidden; }
+
+.modal-left {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 20px; gap: 12px; border-right: 1px solid var(--border);
+}
+.modal-left textarea {
+  flex: 1; width: 100%; padding: 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 15px; font-family: inherit;
+  resize: none; outline: none; line-height: 1.7;
+  transition: border-color 0.2s;
+}
+.modal-left textarea:focus { border-color: var(--accent); }
+
+.modal-right {
+  flex: 1; padding: 20px; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 14px; align-content: start;
+}
+.modal-right .empty-hint { grid-column: 1 / -1; align-self: center; }
+
+@media (max-width: 768px) {
+  .modal-body { flex-direction: column; }
+  .modal-left { border-right: none; border-bottom: 1px solid var(--border); max-height: 35vh; }
+  .modal { width: 96vw; height: 92vh; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GPT Image 2 生图测试</h1>
+  <div class="api-key-group">
+    <input type="password" id="apiKeyInput" placeholder="输入 API Key">
+    <button id="saveKeyBtn">保存</button>
+    <span class="key-status missing" id="keyStatus">未设置</span>
+  </div>
+  <button class="add-btn" id="addPanelBtn">+ 添加面板</button>
+  <button class="history-btn" id="historyBtn">历史记录</button>
+  <a href="image-to-ppt.html" class="history-btn" style="text-decoration:none;display:inline-flex;align-items:center;">图片转PPT</a>
+</header>
+
+<main id="mainGrid"></main>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<div class="drawer" id="historyDrawer">
+  <div class="drawer-head">
+    <h2>历史记录</h2>
+    <button class="close-btn" id="closeDrawerBtn">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody">
+    <div class="drawer-empty">暂无保存记录</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">编辑面板</span>
+      <button class="close-btn" id="closeModalBtn">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-left">
+        <textarea id="modalTextarea" placeholder="输入提示词，描述你想生成的图片…"></textarea>
+        <div class="error-msg" id="modalError"></div>
+        <button class="generate-btn" id="modalGenBtn">
+          <span class="spinner"></span>
+          <span class="btn-text">生成图片</span>
+        </button>
+      </div>
+      <div class="modal-right" id="modalResults">
+        <div class="empty-hint">输入提示词，点击生成</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+const LS_KEY = 'gpt_image2_api_key';
+const LS_PANELS = 'gpt_image2_panels';
+const PPTX_API_BASE = '';
+
+const state = {
+  apiKey: '',
+  panels: [],
+  nextId: 1,
+};
+
+function savePanels() {
+  const data = state.panels.map(p => ({
+    prompt: p.prompt,
+    size: p.size,
+    quality: p.quality,
+    n: p.n,
+    images: p.images || [],
+  }));
+  localStorage.setItem(LS_PANELS, JSON.stringify({ panels: data, nextId: state.nextId }));
+}
+
+function loadPanels() {
+  try {
+    const raw = localStorage.getItem(LS_PANELS);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+
+// ── DOM refs ──
+const mainGrid = document.getElementById('mainGrid');
+const apiKeyInput = document.getElementById('apiKeyInput');
+const keyStatus = document.getElementById('keyStatus');
+const saveKeyBtn = document.getElementById('saveKeyBtn');
+const addPanelBtn = document.getElementById('addPanelBtn');
+
+// ── API Key ──
+function loadApiKey() {
+  const saved = localStorage.getItem(LS_KEY);
+  if (saved) {
+    state.apiKey = saved;
+    apiKeyInput.value = saved;
+    keyStatus.textContent = '已保存';
+    keyStatus.className = 'key-status ok';
+  }
+}
+
+saveKeyBtn.addEventListener('click', () => {
+  const val = apiKeyInput.value.trim();
+  if (!val) return;
+  state.apiKey = val;
+  localStorage.setItem(LS_KEY, val);
+  keyStatus.textContent = '已保存';
+  keyStatus.className = 'key-status ok';
+});
+
+// ── Image Generation ──
+async function generateImages(panel) {
+  const { prompt, size, n, quality } = panel;
+
+  const singleReq = async () => {
+    const resp = await fetch('https://ai.dyzys.com/v1/images/generations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${state.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-image-2',
+        prompt: prompt.trim(),
+        n: 1,
+        size,
+        quality,
+        response_format: 'url',
+      }),
+    });
+
+    if (!resp.ok) {
+      const text = await resp.text();
+      let msg;
+      try { msg = JSON.parse(text).error?.message || text; } catch { msg = text; }
+      throw new Error(`[${resp.status}] ${msg}`);
+    }
+
+    const json = await resp.json();
+    return json.data.map(d => d.url);
+  };
+
+  if (n <= 1) return singleReq();
+
+  const results = await Promise.allSettled(Array.from({ length: n }, () => singleReq()));
+  const urls = [];
+  const errors = [];
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') urls.push(...r.value);
+    else errors.push(`第${i + 1}张失败: ${r.reason.message}`);
+  });
+  if (urls.length === 0 && errors.length > 0) throw new Error(errors.join('\n'));
+  if (errors.length > 0) console.warn('部分图片生成失败:', errors);
+  return urls;
+}
+
+// ── Panel rendering ──
+function createPanelEl(panel) {
+  const el = document.createElement('div');
+  el.className = 'panel';
+  el.dataset.panelId = panel.id;
+  el.innerHTML = `
+    <div class="panel-header">
+      <span class="panel-title">面板 ${panel.id}</span>
+      <button class="remove-btn" title="移除面板">×</button>
+    </div>
+    <div class="panel-body">
+      <div class="prompt-wrap">
+        <textarea placeholder="输入提示词，描述你想生成的图片…" rows="3">${escapeHtml(panel.prompt)}</textarea>
+        <button class="expand-btn">展开</button>
+      </div>
+      <div class="settings-row">
+        <label>尺寸
+          <select class="size-select">
+            <option value="2048x1152" ${panel.size === '2048x1152' ? 'selected' : ''}>2048×1152 (16:9)</option>
+            <option value="1792x1024" ${panel.size === '1792x1024' ? 'selected' : ''}>1792×1024 (16:9)</option>
+            <option value="1024x1792" ${panel.size === '1024x1792' ? 'selected' : ''}>1024×1792 (9:16)</option>
+            <option value="1024x1024" ${panel.size === '1024x1024' ? 'selected' : ''}>1024×1024 (1:1)</option>
+          </select>
+        </label>
+        <label>数量
+          <select class="n-select">
+            <option value="1" ${panel.n === 1 ? 'selected' : ''}>1</option>
+            <option value="2" ${panel.n === 2 ? 'selected' : ''}>2</option>
+            <option value="3" ${panel.n === 3 ? 'selected' : ''}>3</option>
+            <option value="4" ${panel.n === 4 ? 'selected' : ''}>4</option>
+          </select>
+        </label>
+        <label>质量
+          <select class="quality-select">
+            <option value="high" ${panel.quality === 'high' ? 'selected' : ''}>high</option>
+            <option value="standard" ${panel.quality === 'standard' ? 'selected' : ''}>standard</option>
+          </select>
+        </label>
+      </div>
+      <button class="generate-btn">
+        <span class="spinner"></span>
+        <span class="btn-text">生成图片</span>
+      </button>
+      <div class="error-msg"></div>
+      <div class="results-area"></div>
+      <div class="empty-hint">输入提示词，点击生成</div>
+    </div>
+  `;
+
+  // Bind events
+  const textarea = el.querySelector('textarea');
+  const sizeSelect = el.querySelector('.size-select');
+  const nSelect = el.querySelector('.n-select');
+  const genBtn = el.querySelector('.generate-btn');
+  const errorEl = el.querySelector('.error-msg');
+  const resultsEl = el.querySelector('.results-area');
+  const emptyHint = el.querySelector('.empty-hint');
+  const removeBtn = el.querySelector('.remove-btn');
+
+  textarea.addEventListener('input', () => { panel.prompt = textarea.value; savePanels(); });
+  sizeSelect.addEventListener('change', () => { panel.size = sizeSelect.value; savePanels(); });
+  nSelect.addEventListener('change', () => { panel.n = parseInt(nSelect.value); savePanels(); });
+  el.querySelector('.quality-select').addEventListener('change', (e) => { panel.quality = e.target.value; savePanels(); });
+
+  removeBtn.addEventListener('click', () => removePanel(panel.id));
+  el.querySelector('.expand-btn').addEventListener('click', () => openModal(panel.id));
+
+  genBtn.addEventListener('click', async () => {
+    const prompt = textarea.value.trim();
+    if (!prompt) return;
+    if (!state.apiKey) {
+      showError(errorEl, '请先在顶部设置 API Key');
+      return;
+    }
+
+    // Reset
+    errorEl.classList.remove('show');
+    errorEl.textContent = '';
+    resultsEl.innerHTML = '';
+    emptyHint.style.display = 'none';
+    genBtn.classList.add('loading');
+    genBtn.disabled = true;
+
+    try {
+      const urls = await generateImages({ prompt, size: sizeSelect.value, n: parseInt(nSelect.value) });
+      panel.lastGeneratedPrompt = prompt;
+      panel.lastGeneratedSize = sizeSelect.value;
+      panel.lastGeneratedQuality = panel.quality;
+      panel.images = urls;
+      savePanels();
+      renderResults(resultsEl, urls);
+    } catch (err) {
+      showError(errorEl, err.message);
+    } finally {
+      genBtn.classList.remove('loading');
+      genBtn.disabled = false;
+    }
+  });
+
+  // Restore existing images
+  if (panel.images && panel.images.length > 0) {
+    emptyHint.style.display = 'none';
+    renderResults(resultsEl, panel.images);
+  }
+
+  return el;
+}
+
+function renderResults(container, urls) {
+  container.innerHTML = urls.map((url, i) => `
+    <div class="result-card">
+      <a href="${url}" target="_blank">
+        <img src="${url}" alt="生成结果 ${i + 1}" loading="lazy">
+      </a>
+      <div class="img-actions">
+        <button class="save-btn" data-url="${url}">保存</button>
+        <button class="dl-btn" data-url="${url}">下载</button>
+        <button class="pptx-btn" data-url="${url}">PPTX编辑版</button>
+      </div>
+    </div>
+  `).join('');
+  // Bind events via delegation
+  container.querySelectorAll('.save-btn').forEach(btn => {
+    btn.addEventListener('click', () => saveImage(btn.dataset.url, btn));
+  });
+  container.querySelectorAll('.dl-btn').forEach(btn => {
+    btn.addEventListener('click', () => downloadImage(btn.dataset.url));
+  });
+  container.querySelectorAll('.pptx-btn').forEach(btn => {
+    btn.addEventListener('click', () => exportPptxFromUrl(btn.dataset.url, btn));
+  });
+}
+
+function showError(el, msg) {
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ── Panel management ──
+function addPanel(opts) {
+  const panel = {
+    id: state.nextId++,
+    prompt: opts?.prompt || '',
+    size: opts?.size || '2048x1152',
+    quality: opts?.quality || 'high',
+    n: opts?.n || 1,
+    images: opts?.images || [],
+  };
+  state.panels.push(panel);
+  savePanels();
+
+  const el = createPanelEl(panel);
+  mainGrid.prepend(el);
+}
+
+function removePanel(id) {
+  state.panels = state.panels.filter(p => p.id !== id);
+  savePanels();
+  const el = mainGrid.querySelector(`[data-panel-id="${id}"]`);
+  if (el) el.remove();
+}
+
+addPanelBtn.addEventListener('click', addPanel);
+
+// ── IndexedDB ──
+const DB_NAME = 'gpt_image2_history';
+const DB_VER = 1;
+const STORE = 'records';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbAdd(record) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).add(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbGetAll() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result.reverse());
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbDelete(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ── Image to base64 ──
+async function imageToBase64(url) {
+  try {
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
+// ── Save image to history ──
+async function saveImage(url, btn) {
+  const panelEl = btn.closest('.panel');
+  let panel;
+  if (panelEl) {
+    panel = state.panels.find(p => p.id === parseInt(panelEl.dataset.panelId));
+  } else if (modalPanelId) {
+    panel = state.panels.find(p => p.id === modalPanelId);
+  }
+  if (!panel) return;
+
+  const orig = btn.textContent;
+  btn.textContent = '保存中…';
+  btn.disabled = true;
+
+  try {
+    const imageData = await imageToBase64(url);
+    await dbAdd({
+      prompt: panel.lastGeneratedPrompt || panel.prompt,
+      size: panel.lastGeneratedSize || panel.size,
+      quality: panel.lastGeneratedQuality || panel.quality,
+      imageData,
+      timestamp: Date.now(),
+    });
+    btn.textContent = '已保存';
+    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1500);
+  } catch (err) {
+    btn.textContent = '失败';
+    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1500);
+    console.error('Save failed:', err);
+  }
+}
+
+// ── Download image ──
+async function downloadImage(url) {
+  try {
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gpt-image-${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch {
+    window.open(url);
+  }
+}
+
+// ── History Drawer ──
+const historyBtn = document.getElementById('historyBtn');
+const drawerOverlay = document.getElementById('drawerOverlay');
+const historyDrawer = document.getElementById('historyDrawer');
+const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+const drawerBody = document.getElementById('drawerBody');
+
+function openDrawer() {
+  drawerOverlay.classList.add('open');
+  historyDrawer.classList.add('open');
+  renderHistory();
+}
+function closeDrawer() {
+  drawerOverlay.classList.remove('open');
+  historyDrawer.classList.remove('open');
+}
+
+historyBtn.addEventListener('click', openDrawer);
+drawerOverlay.addEventListener('click', closeDrawer);
+closeDrawerBtn.addEventListener('click', closeDrawer);
+
+async function renderHistory() {
+  const records = await dbGetAll();
+  if (!records.length) {
+    drawerBody.innerHTML = '<div class="drawer-empty">暂无保存记录</div>';
+    return;
+  }
+  drawerBody.innerHTML = records.map(r => {
+    const date = new Date(r.timestamp);
+    const timeStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+    return `
+      <div class="hist-card" data-id="${r.id}">
+        <img src="${r.imageData}" alt="已保存图片" onclick="window.open('${r.imageData.startsWith('data:') ? '' : r.imageData}')">
+        <div class="hist-card-info">
+          <div class="hist-card-prompt">${escapeHtml(r.prompt)}</div>
+          <div class="hist-card-meta">${r.size} · ${r.quality} · ${timeStr}</div>
+          <div class="hist-card-actions">
+            <button onclick="downloadSaved(${r.id})">下载</button>
+            <button onclick="reusePrompt(${r.id})">使用提示词</button>
+            <button class="del-btn" onclick="deleteSaved(${r.id})">删除</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function downloadSaved(id) {
+  const records = await dbGetAll();
+  const r = records.find(r => r.id === id);
+  if (!r) return;
+  if (r.imageData.startsWith('data:')) {
+    const a = document.createElement('a');
+    a.href = r.imageData;
+    a.download = `gpt-image-${id}.png`;
+    a.click();
+  } else {
+    downloadImage(r.imageData);
+  }
+}
+
+async function reusePrompt(id) {
+  const records = await dbGetAll();
+  const r = records.find(r => r.id === id);
+  if (!r) return;
+  const panel = {
+    id: state.nextId++,
+    prompt: r.prompt,
+    size: r.size,
+    quality: r.quality,
+    n: 1,
+    images: [],
+  };
+  state.panels.push(panel);
+  mainGrid.appendChild(createPanelEl(panel));
+  closeDrawer();
+  mainGrid.lastChild.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function deleteSaved(id) {
+  await dbDelete(id);
+  renderHistory();
+}
+
+// ── Expand Modal ──
+const modalOverlay = document.getElementById('modalOverlay');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const modalTextarea = document.getElementById('modalTextarea');
+const modalGenBtn = document.getElementById('modalGenBtn');
+const modalResults = document.getElementById('modalResults');
+const modalError = document.getElementById('modalError');
+let modalPanelId = null;
+
+function openModal(panelId) {
+  modalPanelId = panelId;
+  const panel = state.panels.find(p => p.id === panelId);
+  if (!panel) return;
+
+  modalTextarea.value = panel.prompt;
+  modalError.classList.remove('show');
+  modalError.textContent = '';
+
+  if (panel.images && panel.images.length > 0) {
+    renderResults(modalResults, panel.images);
+  } else {
+    modalResults.innerHTML = '<div class="empty-hint">输入提示词，点击生成</div>';
+  }
+
+  modalOverlay.classList.add('open');
+  modalTextarea.focus();
+}
+
+function closeModal() {
+  modalOverlay.classList.remove('open');
+  modalPanelId = null;
+}
+
+modalTextarea.addEventListener('input', () => {
+  if (!modalPanelId) return;
+  const panel = state.panels.find(p => p.id === modalPanelId);
+  if (!panel) return;
+  panel.prompt = modalTextarea.value;
+  savePanels();
+  const panelEl = mainGrid.querySelector(`[data-panel-id="${modalPanelId}"]`);
+  panelEl.querySelector('textarea').value = panel.prompt;
+});
+
+closeModalBtn.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+
+modalGenBtn.addEventListener('click', async () => {
+  if (!modalPanelId) return;
+  const panel = state.panels.find(p => p.id === modalPanelId);
+  if (!panel) return;
+
+  const prompt = modalTextarea.value.trim();
+  if (!prompt) return;
+  if (!state.apiKey) {
+    modalError.textContent = '请先在顶部设置 API Key';
+    modalError.classList.add('show');
+    return;
+  }
+
+  modalError.classList.remove('show');
+  modalGenBtn.classList.add('loading');
+  modalGenBtn.disabled = true;
+
+  try {
+    const urls = await generateImages({ prompt, size: panel.size, n: panel.n, quality: panel.quality });
+    panel.lastGeneratedPrompt = prompt;
+    panel.lastGeneratedSize = panel.size;
+    panel.lastGeneratedQuality = panel.quality;
+    panel.images = urls;
+    savePanels();
+
+    renderResults(modalResults, urls);
+
+    const panelEl = mainGrid.querySelector(`[data-panel-id="${modalPanelId}"]`);
+    renderResults(panelEl.querySelector('.results-area'), urls);
+    panelEl.querySelector('.empty-hint').style.display = 'none';
+  } catch (err) {
+    modalError.textContent = err.message;
+    modalError.classList.add('show');
+  } finally {
+    modalGenBtn.classList.remove('loading');
+    modalGenBtn.disabled = false;
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (modalOverlay.classList.contains('open')) closeModal();
+    else if (historyDrawer.classList.contains('open')) closeDrawer();
+  }
+});
+// ── PPTX export ──
+async function exportPptxFromUrl(imageUrl, btn) {
+  const orig = btn.textContent;
+  btn.textContent = '处理中…';
+  btn.disabled = true;
+
+  try {
+    // 1. Send image URL to backend for processing
+    const processResp = await fetch(`${PPTX_API_BASE}/api/process-url`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageUrl }),
+    });
+    if (!processResp.ok) throw new Error(`OCR处理失败: ${processResp.status} ${await processResp.text()}`);
+    const result = await processResp.json();
+
+    if (!result.layers || result.layers.length === 0) {
+      throw new Error('未识别到任何文字，无法生成PPTX');
+    }
+
+    btn.textContent = '导出中…';
+
+    // 2. Export to PPTX
+    const exportResp = await fetch(`${PPTX_API_BASE}/api/export-pptx`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        canvas: result.canvas,
+        backgroundUrl: result.backgroundUrl,
+        layers: result.layers,
+      }),
+    });
+    if (!exportResp.ok) throw new Error(`导出失败: ${exportResp.status} ${await exportResp.text()}`);
+    const exportData = await exportResp.json();
+
+    // 3. Download the PPTX
+    const a = document.createElement('a');
+    a.href = `${PPTX_API_BASE}${exportData.pptxUrl}`;
+    a.download = 'result.pptx';
+    a.click();
+
+    btn.textContent = '已下载';
+    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2000);
+  } catch (err) {
+    btn.textContent = '失败';
+    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2000);
+    console.error('PPTX export failed:', err);
+    alert(`PPTX导出失败: ${err.message}`);
+  }
+}
+
+// ── Init ──
+loadApiKey();
+const saved = loadPanels();
+if (saved && saved.panels.length > 0) {
+  state.nextId = saved.nextId || saved.panels.length + 1;
+  saved.panels.forEach(p => addPanel(p));
+} else {
+  addPanel();
+  addPanel();
+}
+</script>
+
+</body>
+</html>

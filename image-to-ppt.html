@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片转可编辑PPT</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f5f5;
+  --card-bg: #fff;
+  --border: #e0e0e0;
+  --text: #333;
+  --text-secondary: #888;
+  --accent: #10a37f;
+  --accent-hover: #0e8c6b;
+  --danger: #e74c3c;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+header {
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+header .back-btn {
+  padding: 6px 14px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+header .back-btn:hover { background: #f5f5f5; }
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Upload section */
+.upload-section {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.upload-row input[type="file"] {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.upload-row input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fafafa;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.upload-row input[type="file"]::file-selector-button:hover { background: #f0f0f0; }
+
+.btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btn-outline {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-outline:hover:not(:disabled) { background: #f5f5f5; }
+
+.btn-export {
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 24px;
+  font-size: 15px;
+}
+.btn-export:hover:not(:disabled) { background: var(--accent-hover); }
+
+/* Info bar */
+.info-bar {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #f0faf6;
+  border: 1px solid #c6ece0;
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--accent);
+  display: none;
+}
+.info-bar.show { display: block; }
+
+/* Error */
+.error-msg {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  color: var(--danger);
+  font-size: 13px;
+  display: none;
+}
+.error-msg.show { display: block; }
+
+/* Spinner */
+.spinner {
+  display: none;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+.btn.loading .spinner { display: inline-block; }
+.btn.loading .btn-text { display: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Editor section */
+.editor-section {
+  display: none;
+  margin-bottom: 20px;
+}
+.editor-section.show { display: block; }
+
+.editor-head {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.editor-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.canvas-wrap {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: #fff;
+  line-height: 0;
+}
+
+.property-panel {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+
+.property-panel h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.property-panel .hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.property-panel label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.property-panel label textarea,
+.property-panel label input[type="number"] {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.property-panel label textarea:focus,
+.property-panel label input:focus { border-color: var(--accent); }
+.property-panel label textarea { resize: vertical; min-height: 50px; }
+
+.property-panel label input[type="color"] {
+  height: 32px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.low-conf-warn {
+  font-size: 12px;
+  color: #d97706;
+  background: #fffbeb;
+  border-radius: 4px;
+  padding: 8px;
+  margin-bottom: 10px;
+  display: none;
+}
+.low-conf-warn.show { display: block; }
+
+.btn-del {
+  width: 100%;
+  padding: 8px;
+  background: #fef2f2;
+  color: var(--danger);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-del:hover { background: #fee2e2; }
+
+/* Export section */
+.export-section {
+  display: none;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.export-section.show { display: block; }
+
+.export-section h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.export-section .export-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.export-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* Preview image in upload area */
+.preview-img {
+  max-height: 200px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-top: 12px;
+  display: none;
+}
+.preview-img.show { display: block; }
+
+@media (max-width: 900px) {
+  .editor-layout { flex-direction: column; }
+  .property-panel { width: 100%; }
+  .canvas-wrap { overflow-x: auto; max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>图片转可编辑PPT</h1>
+  <a href="index.html" class="back-btn">← 返回生图工具</a>
+</header>
+
+<main>
+  <!-- Upload -->
+  <section class="upload-section">
+    <div class="upload-row">
+      <input type="file" id="fileInput" accept="image/png,image/jpeg">
+      <button class="btn btn-primary" id="processBtn">
+        <span class="spinner"></span>
+        <span class="btn-text">开始处理</span>
+      </button>
+    </div>
+    <img class="preview-img" id="previewImg" alt="预览">
+    <div class="info-bar" id="infoBar"></div>
+    <div class="error-msg" id="errorMsg"></div>
+  </section>
+
+  <!-- Editor -->
+  <section class="editor-section" id="editorSection">
+    <div class="editor-head">编辑区 — 选中文字可修改内容、字号、颜色，拖拽可移动位置</div>
+    <div class="editor-layout">
+      <div class="canvas-wrap" id="canvasWrap"></div>
+      <div class="property-panel" id="propertyPanel">
+        <h3>属性面板</h3>
+        <p class="hint" id="propHint">点击画布中的文字进行编辑。<br>双击可直接修改内容，拖拽可移动位置。</p>
+        <div class="low-conf-warn" id="lowConfWarn"></div>
+        <div id="propFields" style="display:none;">
+          <label>文字内容
+            <textarea id="propText" rows="2"></textarea>
+          </label>
+          <label>字号（px）
+            <input type="number" id="propFontSize" min="6">
+          </label>
+          <label>颜色
+            <input type="color" id="propColor">
+          </label>
+          <button class="btn-del" id="btnDelete">删除该文字对象</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Export -->
+  <section class="export-section" id="exportSection">
+    <h3>导出</h3>
+    <p class="export-hint">导出使用编辑区当前的文字内容、位置、字号和颜色。</p>
+    <div class="export-buttons">
+      <button class="btn btn-export" id="btnDownloadPng">
+        <span class="spinner"></span>
+        <span class="btn-text">下载图片版 (PNG)</span>
+      </button>
+      <button class="btn btn-export" id="btnDownloadPptx">
+        <span class="spinner"></span>
+        <span class="btn-text">下载 PPTX 文件</span>
+      </button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
+<script>
+// ── Configuration ──
+const API_BASE = '';
+const DISPLAY_WIDTH = 860;
+const LOW_CONFIDENCE = 0.7;
+
+// ── State ──
+const state = {
+  file: null,
+  result: null,
+};
+
+// ── DOM refs ──
+const fileInput = document.getElementById('fileInput');
+const processBtn = document.getElementById('processBtn');
+const previewImg = document.getElementById('previewImg');
+const infoBar = document.getElementById('infoBar');
+const errorMsg = document.getElementById('errorMsg');
+const editorSection = document.getElementById('editorSection');
+const canvasWrap = document.getElementById('canvasWrap');
+const exportSection = document.getElementById('exportSection');
+const btnDownloadPng = document.getElementById('btnDownloadPng');
+const btnDownloadPptx = document.getElementById('btnDownloadPptx');
+
+// Property panel refs
+const propHint = document.getElementById('propHint');
+const propFields = document.getElementById('propFields');
+const propText = document.getElementById('propText');
+const propFontSize = document.getElementById('propFontSize');
+const propColor = document.getElementById('propColor');
+const lowConfWarn = document.getElementById('lowConfWarn');
+const btnDelete = document.getElementById('btnDelete');
+
+// ── Canvas state ──
+let fabricCanvas = null;
+let currentBackgroundUrl = '';
+
+// ── Helpers ──
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('show');
+}
+
+function hideError() {
+  errorMsg.classList.remove('show');
+}
+
+function setLoading(btn, loading) {
+  if (loading) { btn.classList.add('loading'); btn.disabled = true; }
+  else { btn.classList.remove('loading'); btn.disabled = false; }
+}
+
+function toHex(color) {
+  if (!color) return '#333333';
+  return color.startsWith('#') ? color : '#333333';
+}
+
+// ── File input ──
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files?.[0] ?? null;
+  state.file = f;
+  state.result = null;
+  hideError();
+  hideEditor();
+  hideExport();
+
+  if (f) {
+    const url = URL.createObjectURL(f);
+    previewImg.src = url;
+    previewImg.classList.add('show');
+  } else {
+    previewImg.classList.remove('show');
+    if (previewImg.src) URL.revokeObjectURL(previewImg.src);
+  }
+});
+
+// ── API ──
+async function processImage() {
+  if (!state.file) return;
+  hideError();
+  setLoading(processBtn, true);
+
+  try {
+    const form = new FormData();
+    form.append('file', state.file);
+    const res = await fetch(`${API_BASE}/api/process`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`处理失败：${res.status} ${await res.text()}`);
+    const data = await res.json();
+    state.result = data;
+
+    infoBar.textContent = `OCR 引擎：${data.ocrBackend} ｜ 识别到 ${data.layers.length} 个文字块`;
+    infoBar.classList.add('show');
+
+    showEditor(data);
+    showExport();
+  } catch (e) {
+    showError(e instanceof Error ? e.message : String(e));
+  } finally {
+    setLoading(processBtn, false);
+  }
+}
+
+processBtn.addEventListener('click', processImage);
+
+// ── Canvas ──
+function showEditor(result) {
+  editorSection.classList.add('show');
+
+  // Dispose previous canvas
+  if (fabricCanvas) {
+    fabricCanvas.dispose();
+    fabricCanvas = null;
+  }
+  canvasWrap.innerHTML = '';
+
+  // Create fresh canvas element (avoids Fabric re-init issues)
+  const el = document.createElement('canvas');
+  canvasWrap.appendChild(el);
+
+  const zoom = DISPLAY_WIDTH / result.canvas.width;
+  const canvasH = Math.round(result.canvas.height * zoom);
+
+  fabricCanvas = new fabric.Canvas(el, {
+    width: DISPLAY_WIDTH,
+    height: canvasH,
+    preserveObjectStacking: true,
+  });
+  fabricCanvas.setZoom(zoom);
+
+  currentBackgroundUrl = result.backgroundUrl;
+  const bgFullUrl = `${API_BASE}${result.backgroundUrl}`;
+
+  fabric.Image.fromURL(bgFullUrl, (img) => {
+    img.set({
+      left: 0, top: 0,
+      originX: 'left', originY: 'top',
+      selectable: false, evented: false,
+    });
+    img.scaleToWidth(result.canvas.width);
+    fabricCanvas.setBackgroundImage(img, fabricCanvas.renderAll.bind(fabricCanvas));
+  });
+
+  // Add text layers
+  for (const layer of result.layers) {
+    const itext = new fabric.IText(layer.text, {
+      left: layer.x,
+      top: layer.y,
+      originX: 'left',
+      originY: 'top',
+      fontSize: layer.fontSize,
+      fontFamily: layer.fontFamily,
+      fontWeight: layer.fontWeight,
+      fill: layer.color,
+      editable: true,
+      borderColor: layer.confidence < LOW_CONFIDENCE ? '#f59e0b' : '#3b82f6',
+      borderDashArray: layer.confidence < LOW_CONFIDENCE ? [5, 5] : undefined,
+      cornerSize: 8,
+      transparentCorners: false,
+    });
+    itext.layerMeta = layer;
+
+    // Low confidence marker
+    if (layer.confidence < LOW_CONFIDENCE) {
+      const marker = new fabric.Rect({
+        left: layer.x - 4,
+        top: layer.y - 4,
+        originX: 'left', originY: 'top',
+        width: layer.w + 8,
+        height: layer.h + 8,
+        fill: 'transparent',
+        stroke: '#f59e0b',
+        strokeDashArray: [6, 4],
+        strokeWidth: 2,
+        selectable: false,
+        evented: false,
+      });
+      fabricCanvas.add(marker);
+      const sync = () => {
+        marker.set({ left: (itext.left ?? 0) - 4, top: (itext.top ?? 0) - 4 });
+        marker.setCoords();
+      };
+      itext.on('moving', sync);
+      itext.on('removed', () => fabricCanvas.remove(marker));
+    }
+
+    fabricCanvas.add(itext);
+  }
+
+  // Selection events
+  function readSelection() {
+    const obj = fabricCanvas.getActiveObject();
+    if (obj instanceof fabric.IText) {
+      const meta = obj.layerMeta;
+      showPropFields({
+        id: meta.id,
+        text: obj.text ?? '',
+        fontSize: Math.round(obj.fontSize ?? meta.fontSize),
+        color: toHex(String(obj.fill ?? meta.color)),
+        confidence: meta.confidence,
+      });
+    } else {
+      hidePropFields();
+    }
+  }
+
+  fabricCanvas.on('selection:created', readSelection);
+  fabricCanvas.on('selection:updated', readSelection);
+  fabricCanvas.on('selection:cleared', hidePropFields);
+
+  // In Fabric v5, text editing ends fires this event
+  fabricCanvas.on('text:editing:exited', readSelection);
+
+  resetPropPanel();
+}
+
+function hideEditor() {
+  editorSection.classList.remove('show');
+  if (fabricCanvas) {
+    fabricCanvas.dispose();
+    fabricCanvas = null;
+  }
+  canvasWrap.innerHTML = '';
+  resetPropPanel();
+}
+
+// ── Property Panel ──
+function resetPropPanel() {
+  propHint.style.display = '';
+  propFields.style.display = 'none';
+  lowConfWarn.classList.remove('show');
+}
+
+function showPropFields(info) {
+  propHint.style.display = 'none';
+  propFields.style.display = '';
+  propText.value = info.text;
+  propFontSize.value = info.fontSize;
+  propColor.value = info.color;
+
+  if (info.confidence < LOW_CONFIDENCE) {
+    lowConfWarn.textContent = `低置信度（${(info.confidence * 100).toFixed(0)}%），请检查识别结果`;
+    lowConfWarn.classList.add('show');
+  } else {
+    lowConfWarn.classList.remove('show');
+  }
+}
+
+function hidePropFields() {
+  resetPropPanel();
+}
+
+function updateActive(props) {
+  const obj = fabricCanvas?.getActiveObject();
+  if (!fabricCanvas || !(obj instanceof fabric.IText)) return;
+  obj.set(props);
+  fabricCanvas.requestRenderAll();
+}
+
+propText.addEventListener('input', () => {
+  updateActive({ text: propText.value });
+});
+
+propFontSize.addEventListener('input', () => {
+  const v = Number(propFontSize.value) || 6;
+  updateActive({ fontSize: v });
+});
+
+propColor.addEventListener('input', () => {
+  updateActive({ fill: propColor.value });
+});
+
+btnDelete.addEventListener('click', () => {
+  const obj = fabricCanvas?.getActiveObject();
+  if (!fabricCanvas || !obj) return;
+  fabricCanvas.remove(obj);
+  fabricCanvas.discardActiveObject();
+  fabricCanvas.requestRenderAll();
+  resetPropPanel();
+});
+
+// ── Get current layers from canvas ──
+function getLayers() {
+  if (!fabricCanvas || !state.result) return state.result.layers;
+  return fabricCanvas.getObjects()
+    .filter(function(o) { return o instanceof fabric.IText; })
+    .map(function(o) {
+      var meta = o.layerMeta;
+      return {
+        id: meta.id,
+        type: 'text',
+        text: o.text ?? meta.text,
+        x: Math.round(o.left ?? 0),
+        y: Math.round(o.top ?? 0),
+        w: Math.round(o.getScaledWidth()),
+        h: Math.round(o.getScaledHeight()),
+        fontSize: Math.round((o.fontSize ?? meta.fontSize) * (o.scaleY ?? 1)),
+        fontFamily: meta.fontFamily,
+        fontWeight: meta.fontWeight,
+        color: toHex(String(o.fill ?? meta.color)),
+        confidence: meta.confidence,
+        editable: true,
+      };
+    });
+}
+
+// ── Export ──
+function showExport() {
+  exportSection.classList.add('show');
+}
+
+function hideExport() {
+  exportSection.classList.remove('show');
+}
+
+// Download clean background PNG
+btnDownloadPng.addEventListener('click', () => {
+  if (!state.result) return;
+  const url = `${API_BASE}${state.result.backgroundUrl}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'clean-background.png';
+  a.click();
+});
+
+// Download PPTX
+btnDownloadPptx.addEventListener('click', async () => {
+  if (!state.result) return;
+  setLoading(btnDownloadPptx, true);
+
+  try {
+    const body = {
+      canvas: state.result.canvas,
+      backgroundUrl: state.result.backgroundUrl,
+      layers: getLayers(),
+    };
+    const res = await fetch(`${API_BASE}/api/export-pptx`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+
+    const a = document.createElement('a');
+    a.href = `${API_BASE}${data.pptxUrl}`;
+    a.download = 'result.pptx';
+    a.click();
+  } catch (e) {
+    showError(e instanceof Error ? e.message : String(e));
+  } finally {
+    setLoading(btnDownloadPptx, false);
+  }
+});
+
+// ── Drag & drop support ──
+const uploadSection = document.querySelector('.upload-section');
+uploadSection.addEventListener('dragover', function(e) { e.preventDefault(); });
+uploadSection.addEventListener('drop', function(e) {
+  e.preventDefault();
+  const f = e.dataTransfer?.files?.[0];
+  if (!f) return;
+  if (!f.type.match(/image\/(png|jpeg)/)) {
+    showError('请上传 PNG 或 JPG 格式的图片');
+    return;
+  }
+  fileInput.files = e.dataTransfer.files;
+  fileInput.dispatchEvent(new Event('change'));
+});
+</script>
+
+</body>
+</html>
